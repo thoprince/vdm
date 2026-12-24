@@ -1026,6 +1026,8 @@ async function unpack(id) {
 /* ---------- cài đặt ---------- */
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('vdm.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('vdm.' + k, JSON.stringify(v)); } catch { /* chế độ riêng tư */ } } };
 const cfg = { theme: '', dpi: 300, fx: 'auto', lang: 'vie+eng', auto: true, cam: 'fast', batch: false, grid: false, lines: false, flat: true, paper: 'a4', ...store.get('cfg', {}) };
+const SCAN = 300;          // trang luôn quét và lưu ở 300 DPI; cfg.dpi chỉ là độ phân giải của tệp tải về
+if (![75, 100, 150, 200, 300].includes(cfg.dpi)) cfg.dpi = 300;
 const mqd = matchMedia('(prefers-color-scheme:dark)');
 function theme() {
   const r = document.documentElement;
@@ -1206,7 +1208,7 @@ async function paintItems(c, items, ink) {
 }
 const flat = async p => paintItems(await blobCanvas(p.out, 1e5), p.items, p.ink);
 async function thumb(p, c) { p.thumb = (await paintItems(shrink(c, 420), p.items, p.ink)).toDataURL('image/jpeg', 0.8); }
-async function render(p, src) { const c = await develop(p, src || await srcOf(p), Math.round(cfg.dpi * 11.693)); p.out = await toBlob(c); p.ow = c.width; p.oh = c.height; await thumb(p, c); await db.put('pages', p); return c; }
+async function render(p, src) { const c = await develop(p, src || await srcOf(p), Math.round(SCAN * 11.693)); p.out = await toBlob(c); p.ow = c.width; p.oh = c.height; await thumb(p, c); await db.put('pages', p); return c; }
 
 // Chia tờ đôi theo đúng phối cảnh: điểm giữa cạnh thật, không phải trung điểm trên ảnh.
 function midPersp(q) {
@@ -1477,7 +1479,7 @@ async function importFiles(files, doc, review = true) {
         doc ||= await newDoc(f.name.replace(/\.pdf$/i, ''));
         for (let n = 1; n <= pdf.numPages; n++) {
           prog(`${f.name}: trang ${n}/${pdf.numPages}`, n / pdf.numPages);
-          const pg = await pdf.getPage(n), v1 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: Math.min(cfg.dpi / 72, 4096 / Math.max(v1.width, v1.height)) }), c = mk(v.width, v.height), x = c2d(c);
+          const pg = await pdf.getPage(n), v1 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: Math.min(SCAN / 72, 4096 / Math.max(v1.width, v1.height)) }), c = mk(v.width, v.height), x = c2d(c);
           x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
           await pg.render({ canvasContext: x, viewport: v }).promise;
           await queue(() => addPage(doc, c, { q: FULL, fx: 'orig', flat: false }));
@@ -1755,7 +1757,7 @@ async function makePdf(ps, o, d) {
   for (const [i, p] of ps.entries()) {
     prog(`Đang tạo PDF, trang ${i + 1}/${ps.length}`, i / ps.length);
     const c = await finalCanvas(p, o, i, ps.length), land = c.width > c.height;
-    let P = PAPER[o.size] || [p.ow / cfg.dpi * 25.4, p.oh / cfg.dpi * 25.4]; if (o.size !== 'fit' && land) P = [P[1], P[0]];
+    let P = PAPER[o.size] || [p.ow / SCAN * 25.4, p.oh / SCAN * 25.4]; if (o.size !== 'fit' && land) P = [P[1], P[0]];
     const op = { unit: 'mm', format: P, orientation: land ? 'l' : 'p', compress: true, putOnlyUsedFonts: true };
     if (!pdf) { if (o.pw) op.encryption = { userPassword: o.pw, ownerPassword: o.pw, userPermissions: ['print', 'copy'] }; pdf = new jspdf.jsPDF(op); pdf.setProperties({ title: d.name, creator: 'VDMScan' }); if (o.ocr) { pdf.addFileToVFS('v.ttf', fontB64); pdf.addFont('v.ttf', 'V', 'normal'); pdf.setFont('V'); } }
     else pdf.addPage(P, land ? 'l' : 'p');
@@ -1809,7 +1811,7 @@ async function buildFile(d, o) {
 }
 function exportDlg(d, pre = {}, focus, ids) {
   if (!d.pages.length) return toast('Tài liệu chưa có trang nào');
-  const L0 = store.get('exp', {}).dpi || 300, L = { fmt: 'pdf', size: 'a4', mar: 0, dpi: 300, ...store.get('exp', {}), ...pre }, S = (k, v) => String(L[k]) === String(v) ? 'selected' : '';
+  const L = { fmt: 'pdf', size: 'a4', mar: 0, ...store.get('exp', {}), dpi: cfg.dpi, ...pre }, S = (k, v) => String(L[k]) === String(v) ? 'selected' : '';
   dlg(`<h2>Xuất ${ids ? ids.length : d.pages.length} trang</h2><div class="f"><label>Tên tệp<input class="in" id="xn" value="${esc(d.name)}"></label><div class="seg">${[['pdf', 'PDF'], ['docx', 'Word'], ['jpg', 'JPG'], ['png', 'PNG'], ['long', 'Ảnh dài'], ['txt', 'Chữ .txt']].map(([k, n]) => `<label><input type="radio" name="xf" value="${k}" ${L.fmt === k ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
   <p class="warn tx">App đọc chữ trong ảnh rồi ghi ra tệp. Bảng biểu và cách trình bày không được giữ lại.</p>
   <fieldset class="pi dpi"><legend>Độ phân giải (DPI)</legend><div class="seg">${[75, 100, 150, 200, 250, 300].map(v => `<label><input type="radio" name="xd" value="${v}" ${L.dpi === v ? 'checked' : ''}><span>${v}</span></label>`).join('')}</div><small class="hint" id="xdh"></small></fieldset>
@@ -1817,7 +1819,7 @@ function exportDlg(d, pre = {}, focus, ids) {
   <label class="c po"><input type="checkbox" id="xo">Tìm kiếm và bôi đen được chữ (chạy OCR)</label><label class="c pi"><input type="checkbox" id="xnum">Đánh số trang</label><label class="pi">Dấu chìm (watermark)<input class="in" id="xw" maxlength="60" placeholder="Không bắt buộc"></label></div>
   <div class="end"><button class="btn pi" data-k="print">In</button>${navigator.canShare ? '<button class="btn" data-k="share">Chia sẻ</button>' : ''}<button class="btn pri" data-k="dl">Tải về</button></div>`, async k => {
     const o = { ids, name: $('#xn').value, fmt: $('[name=xf]:checked').value, ql: 0.92, dpi: +$('[name=xd]:checked').value, size: $('#xs').value, mar: +$('#xm').value, pw: $('#xp').value, ocr: $('#xo').checked, num: $('#xnum').checked, wm: $('#xw').value.trim() };
-    store.set('exp', { fmt: ['docx', 'txt'].includes(o.fmt) ? 'pdf' : o.fmt, size: o.size, mar: o.mar, dpi: pre.dpi ? L0 : o.dpi });
+    store.set('exp', { fmt: ['docx', 'txt'].includes(o.fmt) ? 'pdf' : o.fmt, size: o.size, mar: o.mar });
     try {
       if (k === 'print') return await printDoc(d, o);
       prog('Đang chuẩn bị tệp'); const f = await buildFile(d, o); prog(null);
@@ -1847,8 +1849,8 @@ async function excel() {
   const ws = XLSX.utils.aoa_to_sheet([['Tên tài liệu', 'Số trang', 'Ngày tạo', 'Cập nhật', 'Nội dung chữ (OCR)'], ...alive().map(d => [d.name, d.pages.length, stamp(d.created), stamp(d.updated), d.text.slice(0, 32000)])]); ws['!cols'] = [34, 9, 18, 18, 80].map(wch => ({ wch }));
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'VDMScan'); XLSX.writeFile(wb, 'VDMScan_danh_sach.xlsx');
 }
-// Tải ngay trang đang xem, không qua hộp thoại; nhớ định dạng và độ phân giải lần trước.
-{ const s = { fmt: 'jpg', dpi: 300, ...store.get('quick', {}) }, f = $('#qf'), d = $('#qd'), up = () => { $('#qdl').textContent = f.value === 'pdf' ? 'Tải PDF' : 'Tải ảnh'; }; f.value = s.fmt; d.value = s.dpi; f.onchange = d.onchange = () => { up(); store.set('quick', { fmt: f.value, dpi: +d.value }); }; up(); $('#qsh').hidden = !navigator.canShare; }
+// Tải ngay trang đang xem, không qua hộp thoại; nhớ định dạng lần trước, độ phân giải lấy theo Cài đặt.
+{ const s = { fmt: 'jpg', ...store.get('quick', {}) }, f = $('#qf'), d = $('#qd'), up = () => { $('#qdl').textContent = f.value === 'pdf' ? 'Tải PDF' : 'Tải ảnh'; }; f.value = s.fmt; d.value = cfg.dpi; f.onchange = () => { up(); store.set('quick', { fmt: f.value }); }; up(); $('#qsh').hidden = !navigator.canShare; }
 async function quick(share) {
   const p = ed.p, d = cur(); if (!p) return;
   prog('Đang tạo tệp', 0.5); let own = false;
@@ -2099,7 +2101,7 @@ async function meView() {
   const nav = (a, n, s) => `<button data-a="${a}"><span>${n}${s ? `<small>${s}</small>` : ''}</span>${icon('right')}</button>`;
   $('#me').innerHTML = `<div class="sec" style="margin-top:4px"><h2>Quét</h2></div><div class="set">
   <label>Bộ lọc mặc định${o('fx', FXN)}</label>
-  <label>Độ phân giải${o('dpi', [[200, '200 DPI, tệp nhỏ'], [300, '300 DPI, chuẩn in'], [350, '350 DPI, chi tiết nhất']])}</label>
+  <label><span>Độ phân giải<small>Dùng khi tải ảnh, xuất PDF. Trang trong app luôn giữ bản nét</small></span>${o('dpi', [75, 100, 150, 200, 300].map(v => [v, v + ' DPI']))}</label>
   <label>Cách chụp${o('cam', [['fast', 'Nhanh'], ['max', 'Nét tối đa, chậm hơn']])}</label>
   <label><span>Khổ trang sau khi quét<small>Hóa đơn dài và thẻ vẫn giữ đúng tỉ lệ</small></span>${o('paper', [['a4', 'A4'], ['', 'Theo giấy thật']])}</label>
   <label><span>Tự là phẳng giấy<small>Nắn mép cong, dòng chữ lượn và khử bóng nếp gấp</small></span><input type="checkbox" data-c="flat" ${cfg.flat ? 'checked' : ''}></label>
@@ -2107,10 +2109,10 @@ async function meView() {
   <label>Ngôn ngữ đọc chữ${o('lang', [['vie+eng', 'Tiếng Việt + Anh'], ['vie', 'Tiếng Việt'], ['eng', 'Tiếng Anh'], ['vie+chi_tra', 'Việt + Trung phồn thể'], ['vie+chi_sim', 'Việt + Trung giản thể']])}</label></div>
   <div class="sec"><h2>Hiển thị</h2></div><div class="set"><label>Giao diện${o('theme', [['', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']])}</label></div>
   <div class="sec"><h2>Dữ liệu</h2></div><div class="set">${nav('backup', 'Sao lưu ra tệp', used)}${nav('restore', 'Khôi phục từ tệp sao lưu', 'Giữ nguyên tài liệu đang có')}${nav('excel', 'Xuất danh sách Excel')}${nav('trash', 'Thùng rác', `${docs.filter(d => d.trash).length} tài liệu`)}</div>
-  <p class="hint" style="max-width:720px;margin-top:14px">Tài liệu chỉ nằm trong trình duyệt này. Xóa dữ liệu duyệt web sẽ làm mất chúng, nên hãy sao lưu thường xuyên. <span data-engine></span><br>Phiên bản 2.2 (24/12/2026)</p>`;
+  <p class="hint" style="max-width:720px;margin-top:14px">Tài liệu chỉ nằm trong trình duyệt này. Xóa dữ liệu duyệt web sẽ làm mất chúng, nên hãy sao lưu thường xuyên. <span data-engine></span><br>Phiên bản 2.3 (24/12/2026)</p>`;
   engLabel();
 }
-$('#me').onchange = e => { const s = e.target.closest('[data-c]'); if (!s) return; const k = s.dataset.c; cfg[k] = s.type === 'checkbox' ? s.checked : k === 'dpi' ? +s.value : s.value; saveCfg(); };
+$('#me').onchange = e => { const s = e.target.closest('[data-c]'); if (!s) return; const k = s.dataset.c; cfg[k] = s.type === 'checkbox' ? s.checked : k === 'dpi' ? +s.value : s.value; saveCfg(); if (k === 'dpi') $('#qd').value = cfg.dpi; };
 
 /* ---------- nút bấm ---------- */
 const picked = () => cur().pages.filter(i => psel.has(i));
