@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VDMScan" />
+  <title>VDMScan Pro - Quét, Bảo Mật PIN, Ghép CCCD & PDF</title>
+
+  <link id="pwa-manifest" rel="manifest" />
+  <link id="favicon-link" rel="icon" type="image/png" />
+  <link id="apple-icon-link" rel="apple-touch-icon" />
+
+  <script src="https://cloudflare.com"></script>
+  <script src="https://jsdelivr.net"></script>
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-light: #334155;
+      --primary: #38bdf8;
+      --gold: #f59e0b;
+      --purple: #a855f7;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    header {
+      background: var(--surface);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1.5px solid var(--primary);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #fbbf24, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-header {
+      background: var(--surface-light);
+      color: var(--text);
+      border: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    #btn-install {
+      display: none;
+      background: var(--primary);
+      color: #0f172a;
+    }
+
+    .badge {
+      background: var(--success);
+      color: #000;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 99px;
+    }
+
+    .view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .view.active { display: flex; }
+
+    .mode-bar {
+      background: rgba(15, 23, 42, 0.9);
+      padding: 8px 12px;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .mode-pill {
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border: 1px solid #334155;
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .mode-pill.active {
+      background: var(--primary);
+      color: #0f172a;
+      border-color: var(--primary);
+    }
+
+    .mode-pill.id-mode.active {
+      background: var(--gold);
+      color: #000;
+      border-color: var(--gold);
+    }
+
+    #camera-container {
+      flex: 1;
+      position: relative;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .guide-frame {
+      position: absolute;
+      inset: 10% 8%;
+      border: 2px dashed rgba(56, 189, 248, 0.7);
+      border-radius: 12px;
+      pointer-events: none;
+      transition: all 0.25s;
+    }
+
+    .guide-frame.id-card {
+      inset: 28% 7%;
+      border-color: rgba(245, 158, 11, 0.85);
+    }
+
+    .id-step-banner {
+      position: absolute;
+      top: 12px;
+      background: rgba(245, 158, 11, 0.95);
+      color: #000;
+      font-weight: 800;
+      font-size: 0.82rem;
+      padding: 6px 16px;
+      border-radius: 99px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      display: none;
+      z-index: 5;
+    }
+
+    .camera-controls {
+      background: var(--surface);
+      padding: 16px 20px 24px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-icon {
+      background: var(--surface-light);
+      color: var(--text);
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      min-width: 72px;
+    }
+
+    .btn-shutter {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #fff;
+      border: 4px solid var(--primary);
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
+    }
+
+    #crop-area {
+      flex: 1;
+      position: relative;
+      background: #090d16;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #crop-canvas {
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+    }
+
+    .crop-hint {
+      position: absolute;
+      top: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      color: #e2e8f0;
+      pointer-events: none;
+    }
+
+    #preview-area {
+      flex: 1;
+      background: #090d16;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow: hidden;
+      position: relative;
+      touch-action: none;
+    }
+
+    #result-canvas {
+      max-width: 100%;
+      max-height: 100%;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      border-radius: 4px;
+    }
+
+    .filter-bar {
+      background: var(--surface);
+      padding: 10px 12px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      border-top: 1px solid #334155;
+    }
+
+    .filter-btn {
+      flex: 1;
+      min-width: 74px;
+      padding: 8px 6px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      color: #0f172a;
+      border-color: var(--primary);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.94);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid #475569;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 88dvh;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+
+    .ink-colors {
+      display: flex;
+      gap: 8px;
+    }
+
+    .ink-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      cursor: pointer;
+    }
+
+    #sign-pad {
+      background: #ffffff;
+      border-radius: 10px;
+      width: 100%;
+      height: 200px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #ocr-textarea {
+      width: 100%;
+      height: 240px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      resize: none;
+    }
+
+    .wm-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .wm-chip {
+      background: var(--bg);
+      border: 1px solid #475569;
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .wm-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid #475569;
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    #lock-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #1e293b 0%, #090d16 100%);
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 20px;
+    }
+
+    #lock-screen.active { display: flex; }
+
+    .lock-logo {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      border: 2px solid var(--primary);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+    }
+
+    .pin-dots {
+      display: flex;
+      gap: 14px;
+      margin: 6px 0;
+    }
+
+    .pin-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid var(--primary);
+      background: transparent;
+      transition: all 0.15s;
+    }
+
+    .pin-dot.filled {
+      background: var(--primary);
+      box-shadow: 0 0 10px var(--primary);
+      transform: scale(1.1);
+    }
+
+    .pin-dot.error {
+      border-color: var(--danger);
+      background: var(--danger);
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 74px);
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .key-btn {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid #334155;
+      color: var(--text);
+      font-size: 1.5rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.1s, transform 0.1s;
+    }
+
+    .key-btn:active {
+      background: var(--primary);
+      color: #0f172a;
+      transform: scale(0.94);
+    }
+
+    .key-btn.action-key {
+      font-size: 1.1rem;
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+
+    .pages-toolbar {
+      background: var(--surface);
+      padding: 10px 16px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+    }
+
+    .pages-toolbar input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid #475569;
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+
+    #pages-grid {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      align-content: start;
+    }
+
+    .page-card {
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 8px;
+      border: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .page-card.dragging {
+      opacity: 0.5;
+      border-color: var(--primary);
+    }
+
+    .page-card img {
+      width: 100%;
+      aspect-ratio: 1 / 1.414;
+      object-fit: contain;
+      background: #000;
+      border-radius: 6px;
+    }
+
+    .page-card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .page-controls {
+      display: flex;
+      gap: 4px;
+    }
+
+    .btn-mini {
+      background: var(--surface-light);
+      color: var(--text);
+      border: none;
+      padding: 4px 7px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-del {
+      background: rgba(239, 68, 68, 0.2);
+      color: var(--danger);
+    }
+
+    .bottom-bar {
+      background: var(--surface);
+      padding: 12px 16px 20px;
+      display: flex;
+      gap: 10px;
+      border-top: 1px solid #334155;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary { background: var(--primary); color: #0f172a; }
+    .btn-secondary { background: var(--surface-light); color: var(--text); }
+    .btn-success { background: var(--success); color: #000; }
+    .btn-warning { background: var(--gold); color: #000; }
+    .btn-danger { background: var(--danger); color: #fff; }
+
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.88);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      gap: 12px;
+      text-align: center;
+      padding: 20px;
+    }
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border: 4px solid #334155;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <div id="lock-screen">
+    <img id="lock-logo-img" alt="VDMScan" class="lock-logo" />
+    <div style="text-align:center;">
+      <h2 style="font-size:1.2rem; margin-bottom:4px;">VDMScan Đã Khóa</h2>
+      <p id="lock-subtitle" style="font-size:0.85rem; color:var(--muted);">Nhập mã PIN 4 số để mở tài liệu</p>
+    </div>
+    <div class="pin-dots" id="pin-dots">
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+    </div>
+    <div class="keypad">
+      <button class="key-btn" onclick="pressKey('1')">1</button>
+      <button class="key-btn" onclick="pressKey('2')">2</button>
+      <button class="key-btn" onclick="pressKey('3')">3</button>
+      <button class="key-btn" onclick="pressKey('4')">4</button>
+      <button class="key-btn" onclick="pressKey('5')">5</button>
+      <button class="key-btn" onclick="pressKey('6')">6</button>
+      <button class="key-btn" onclick="pressKey('7')">7</button>
+      <button class="key-btn" onclick="pressKey('8')">8</button>
+      <button class="key-btn" onclick="pressKey('9')">9</button>
+      <button class="key-btn action-key" onclick="clearPinInput()">Xóa</button>
+      <button class="key-btn" onclick="pressKey('0')">0</button>
+      <button class="key-btn action-key" onclick="backspacePin()">⌫</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <img id="header-logo-img" alt="VDMScan" />
+      <h1>VDMScan Pro</h1>
+    </div>
+    <div class="header-actions">
+      <button id="btn-install" class="btn-header" onclick="installPWA()">📲 Cài</button>
+      <button id="btn-lock-now" class="btn-header" style="display:none;" onclick="lockApp()" title="Khóa ngay">🔒</button>
+      <button class="btn-header" onclick="openPinSettings()" title="Cài đặt mã PIN">🛡️ PIN</button>
+      <button class="btn-header" onclick="switchView('pages-view')">
+        📑 <span class="badge" id="page-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="camera-view" class="view active">
+    <div class="mode-bar">
+      <button class="mode-pill active" id="mode-doc" onclick="setScanMode('doc')">📄 Tài liệu A4</button>
+      <button class="mode-pill id-mode" id="mode-id" onclick="setScanMode('id')">🪪 Ghép CCCD 2 mặt</button>
+    </div>
+    <div id="camera-container">
+      <div class="id-step-banner" id="id-step-banner">Bước 1/2: Chụp MẶT TRƯỚC CCCD</div>
+      <video id="video" autoplay playsinline></video>
+      <div class="guide-frame" id="guide-frame"></div>
+    </div>
+    <div class="camera-controls">
+      <label class="btn-icon">
+        🖼️ <span>Thư viện</span>
+        <input type="file" id="file-input" accept="image/*" hidden />
+      </label>
+      <button class="btn-shutter" id="btn-capture" title="Chụp ảnh"></button>
+      <button class="btn-icon" onclick="switchView('pages-view')">
+        📑 <span>Danh sách</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="crop-view" class="view">
+    <div id="crop-area">
+      <div class="crop-hint" id="crop-hint-text">Đã tự động bắt góc • Kéo nút tròn để chỉnh lại nếu cần</div>
+      <canvas id="crop-canvas"></canvas>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn btn-secondary" onclick="backToCamera()">↩ Chụp lại</button>
+      <button class="btn btn-warning" onclick="autoDetectCorners()">✨ Bắt góc lại</button>
+      <button class="btn btn-primary" id="btn-crop-next" onclick="applyPerspectiveCrop()">✂️ Kéo phẳng</button>
+    </div>
+  </div>
+
+  <div id="edit-view" class="view">
+    <div id="preview-area">
+      <canvas id="result-canvas"></canvas>
+    </div>
+    <div class="filter-bar">
+      <button class="filter-btn" data-filter="original" onclick="setFilter('original', this)">Ảnh gốc</button>
+      <button class="filter-btn active" data-filter="magic" onclick="setFilter('magic', this)">Magic Color</button>
+      <button class="filter-btn" data-filter="bw" onclick="setFilter('bw', this)">Trắng đen</button>
+      <button class="filter-btn" data-filter="gray" onclick="setFilter('gray', this)">Xám</button>
+      <button class="filter-btn" onclick="rotateImage()">🔄 Xoay</button>
+      <button class="filter-btn" style="border-color:#a855f7; color:#d8b4fe;" onclick="openWatermarkModal()">🛡️ Dấu mờ</button>
+      <button class="filter-btn" style="border-color:#38bdf8; color:#7dd3fc;" onclick="runOCR()">📝 Lấy chữ</button>
+      <button class="filter-btn" style="border-color:#f59e0b; color:#fbbf24;" onclick="openSignModal()">✍️ Ký tên</button>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn btn-secondary" onclick="switchView('crop-view')">📐 Cắt lại</button>
+      <button class="btn btn-success" onclick="saveCurrentPage()">✅ Lưu trang này</button>
+    </div>
+  </div>
+
+  <div id="pin-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>🛡️ Bảo mật ứng dụng (Mã PIN)</span>
+        <button class="btn-mini" onclick="closePinSettings()">✕</button>
+      </div>
+      <p id="pin-status-desc" style="font-size:0.84rem; color:var(--muted);">
+        Đặt mã PIN 4 chữ số để bảo vệ các tài liệu, CCCD đã lưu nháp trên thiết bị này.
+      </p>
+      <div id="old-pin-group" style="display:none;">
+        <label style="font-size:0.8rem; color:var(--muted);">Mã PIN hiện tại:</label>
+        <input type="password" id="input-old-pin" inputmode="numeric" maxlength="4" pattern="[0-9]*" class="wm-input" placeholder="••••" />
+      </div>
+      <div>
+        <label style="font-size:0.8rem; color:var(--muted);">Mã PIN mới (4 chữ số):</label>
+        <input type="password" id="input-new-pin" inputmode="numeric" maxlength="4" pattern="[0-9]*" class="wm-input" placeholder="Nhập 4 số (vd: 1234)" />
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="btn-disable-pin" class="btn btn-danger" style="display:none;" onclick="disablePin()">🔓 Tắt khóa PIN</button>
+        <button class="btn btn-primary" onclick="saveNewPin()">💾 Lưu mã PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="wm-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>🛡️ Đóng dấu mờ bảo mật (Watermark)</span>
+        <button class="btn-mini" onclick="closeWatermarkModal()">✕</button>
+      </div>
+      <div class="wm-presets">
+        <button class="wm-chip" onclick="setWmPreset('BẢN SAO Y BẢN CHÍNH')">BẢN SAO Y BẢN CHÍNH</button>
+        <button class="wm-chip" onclick="setWmPreset('ĐÃ ĐỐI CHIẾU')">ĐÃ ĐỐI CHIẾU</button>
+        <button class="wm-chip" onclick="setWmPreset('CHỈ DÙNG ĐỂ XÁC MINH HỒ SƠ')">CHỈ DÙNG XÁC MINH HỒ SƠ</button>
+        <button class="wm-chip" onclick="setWmPreset('TÀI LIỆU NỘI BỘ - VDMScan')">TÀI LIỆU NỘI BỘ</button>
+      </div>
+      <input type="text" id="wm-text" class="wm-input" placeholder="Nhập nội dung dấu mờ..." value="CHỈ DÙNG ĐỂ ĐỐI CHIẾU HỒ SƠ" />
+      <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.85rem;">
+        <span>Màu dấu mờ:</span>
+        <div class="ink-colors">
+          <div class="ink-dot" style="background:#dc2626;" onclick="wmColor='rgba(220, 38, 38, 0.28)'"></div>
+          <div class="ink-dot" style="background:#1d4ed8;" onclick="wmColor='rgba(29, 78, 216, 0.28)'"></div>
+          <div class="ink-dot" style="background:#475569;" onclick="wmColor='rgba(71, 85, 105, 0.32)'"></div>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-secondary" onclick="removeWatermark()">🗑️ Gỡ dấu mờ</button>
+        <button class="btn btn-primary" onclick="applyWatermark()">✔️ Áp dụng</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="sign-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>✍️ Vẽ chữ ký của bạn</span>
+        <div class="ink-colors">
+          <div class="ink-dot" style="background:#0f172a;" onclick="setInkColor('#0f172a')"></div>
+          <div class="ink-dot" style="background:#1d4ed8;" onclick="setInkColor('#1d4ed8')"></div>
+          <div class="ink-dot" style="background:#dc2626;" onclick="setInkColor('#dc2626')"></div>
+        </div>
+      </div>
+      <canvas id="sign-pad"></canvas>
+      <div style="font-size:0.78rem; color:var(--muted); text-align:center;">
+        Kéo chữ ký trên trang giấy để đặt đúng vị trí sau khi chèn.
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-secondary" onclick="clearSignPad()">🗑️ Xóa</button>
+        <button class="btn btn-secondary" onclick="closeSignModal()">Hủy</button>
+        <button class="btn btn-primary" onclick="insertSignature()">✔️ Chèn</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ocr-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>📝 Văn bản trích xuất (Tiếng Việt)</span>
+        <button class="btn-mini" onclick="closeOcrModal()">✕</button>
+      </div>
+      <textarea id="ocr-textarea" placeholder="Nội dung văn bản nhận diện sẽ hiện tại đây..."></textarea>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-secondary" onclick="closeOcrModal()">Đóng</button>
+        <button class="btn btn-success" onclick="copyOcrText()">📋 Sao chép toàn bộ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pages-view" class="view">
+    <div class="pages-toolbar">
+      <input type="text" id="pdf-filename" placeholder="Đặt tên file PDF (vd: CCCD_NguyenVanA)..." />
+      <button class="btn-mini btn-del" style="padding:8px 10px;" onclick="clearAllPages()">🗑️ Xóa hết</button>
+    </div>
+    <div id="pages-grid"></div>
+    <div class="bottom-bar" style="flex-wrap: wrap;">
+      <button class="btn btn-secondary" onclick="backToCamera()">➕ Quét thêm</button>
+      <button class="btn btn-primary" onclick="exportPDF(false)">📥 Tải PDF</button>
+      <button class="btn btn-success" onclick="exportPDF(true)">📤 Chia sẻ Zalo</button>
+    </div>
+  </div>
+
+  <div id="loader">
+    <div class="spinner"></div>
+    <div id="loader-text" style="font-weight:600;">Đang xử lý...</div>
+  </div>
+
+  <script>
+    (function setupAllInOnePWA() {
+      const iconCanvas = document.createElement('canvas');
+      iconCanvas.width = 512;
+      iconCanvas.height = 512;
+      const ctx = iconCanvas.getContext('2d');
+
+      const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
+      bgGrad.addColorStop(0, '#7dd3fc');
+      bgGrad.addColorStop(1, '#0284c7');
+      ctx.fillStyle = bgGrad;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(16, 16, 480, 480, 110);
+      else ctx.rect(16, 16, 480, 480);
+      ctx.fill();
+
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(0,0,0,0.28)';
+      ctx.shadowBlur = 22;
+      ctx.shadowOffsetY = 10;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(146, 92, 220, 270, 24);
+      else ctx.rect(146, 92, 220, 270);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(178, 136, 110, 16);
+      ctx.fillRect(178, 172, 156, 14);
+      ctx.fillRect(178, 204, 156, 14);
+      ctx.fillRect(178, 280, 130, 14);
+
+      const laserGrad = ctx.createLinearGradient(100, 0, 412, 0);
+      laserGrad.addColorStop(0, 'rgba(16, 185, 129, 0)');
+      laserGrad.addColorStop(0.5, '#10b981');
+      laserGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = laserGrad;
+      ctx.fillRect(100, 238, 312, 14);
+
+      ctx.font = '900 54px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0f172a';
+      ctx.fillText('VDMScan', 256, 434);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText('VDMScan', 256, 430);
+
+      const logoUrl = iconCanvas.toDataURL('image/png');
+      document.getElementById('favicon-link').href = logoUrl;
+      document.getElementById('apple-icon-link').href = logoUrl;
+      document.getElementById('header-logo-img').src = logoUrl;
+      document.getElementById('lock-logo-img').src = logoUrl;
+
+      const manifestData = {
+        name: "VDMScan - Quét Tài Liệu PDF",
+        short_name: "VDMScan",
+        description: "Ứng dụng quét tài liệu, ghép CCCD 2 mặt, đóng dấu mờ, OCR tiếng Việt và xuất PDF",
+        start_url: window.location.href,
+        display: "standalone",
+        orientation: "portrait",
+        background_color: "#0f172a",
+        theme_color: "#0f172a",
+        icons: [
+          { src: logoUrl, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+          { src: logoUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
+      document.getElementById('pwa-manifest').href = URL.createObjectURL(manifestBlob);
+
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+        const swCode = `
+          self.addEventListener('install', e => self.skipWaiting());
+          self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+          self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));
+        `;
+        navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode], { type: 'application/javascript' }))).catch(() => {});
+      }
+    })();
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('btn-install').style.display = 'flex';
+    });
+
+    async function installPWA() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') document.getElementById('btn-install').style.display = 'none';
+      deferredPrompt = null;
+    }
+
+    const PIN_STORAGE_KEY = 'vdmscan_pin_hash';
+    let enteredPin = '';
+    let isAppUnlocked = false;
+
+    async function hashPin(pin) {
+      if (window.crypto && window.crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('VDM_' + pin));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      return btoa('VDM_' + pin);
+    }
+
+    function hasPinEnabled() {
+      return !!localStorage.getItem(PIN_STORAGE_KEY);
+    }
+
+    function updateLockHeaderUI() {
+      document.getElementById('btn-lock-now').style.display = hasPinEnabled() ? 'flex' : 'none';
+    }
+
+    function lockApp() {
+      if (!hasPinEnabled()) return;
+      isAppUnlocked = false;
+      enteredPin = '';
+      updatePinDots(false);
+      document.getElementById('lock-subtitle').innerText = 'Nhập mã PIN 4 số để mở tài liệu';
+      document.getElementById('lock-subtitle').style.color = 'var(--muted)';
+      document.getElementById('lock-screen').classList.add('active');
+      stopCamera();
+    }
+
+    function updatePinDots(isError = false) {
+      const dots = document.querySelectorAll('#pin-dots .pin-dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.toggle('filled', idx < enteredPin.length);
+        dot.classList.toggle('error', isError);
+      });
+    }
+
+    async function pressKey(digit) {
+      if (enteredPin.length >= 4) return;
+      enteredPin += digit;
+      updatePinDots(false);
+
+      if (enteredPin.length === 4) {
+        const savedHash = localStorage.getItem(PIN_STORAGE_KEY);
+        const inputHash = await hashPin(enteredPin);
+        if (inputHash === savedHash) {
+          isAppUnlocked = true;
+          document.getElementById('lock-screen').classList.remove('active');
+          enteredPin = '';
+          updatePinDots(false);
+          if (document.getElementById('camera-view').classList.contains('active')) {
+            startCamera();
+          }
+        } else {
+          updatePinDots(true);
+          document.getElementById('lock-subtitle').innerText = 'Mã PIN không đúng, vui lòng thử lại!';
+          document.getElementById('lock-subtitle').style.color = 'var(--danger)';
+          setTimeout(() => {
+            enteredPin = '';
+            updatePinDots(false);
+          }, 500);
+        }
+      }
+    }
+
+    function backspacePin() {
+      enteredPin = enteredPin.slice(0, -1);
+      updatePinDots(false);
+    }
+
+    function clearPinInput() {
+      enteredPin = '';
+      updatePinDots(false);
+    }
+
+    function openPinSettings() {
+      const enabled = hasPinEnabled();
+      document.getElementById('old-pin-group').style.display = enabled ? 'block' : 'none';
+      document.getElementById('btn-disable-pin').style.display = enabled ? 'flex' : 'none';
+      document.getElementById('pin-status-desc').innerText = enabled
+        ? 'Ứng dụng đang được bảo vệ bằng mã PIN. Bạn có thể đổi mã PIN mới hoặc tắt khóa.'
+        : 'Đặt mã PIN 4 chữ số để bảo vệ các tài liệu, CCCD đã lưu nháp trên thiết bị này.';
+      document.getElementById('input-old-pin').value = '';
+      document.getElementById('input-new-pin').value = '';
+      document.getElementById('pin-modal').style.display = 'flex';
+    }
+
+    function closePinSettings() {
+      document.getElementById('pin-modal').style.display = 'none';
+    }
+
+    async function saveNewPin() {
+      const enabled = hasPinEnabled();
+      const oldPin = document.getElementById('input-old-pin').value.trim();
+      const newPin = document.getElementById('input-new-pin').value.trim();
+
+      if (enabled) {
+        const oldHash = await hashPin(oldPin);
+        if (oldHash !== localStorage.getItem(PIN_STORAGE_KEY)) {
+          alert('Mã PIN hiện tại không chính xác!');
+          return;
+        }
+      }
+
+      if (!/^\d{4}$/.test(newPin)) {
+        alert('Vui lòng nhập mã PIN gồm đúng 4 chữ số (0-9)!');
+        return;
+      }
+
+      const newHash = await hashPin(newPin);
+      localStorage.setItem(PIN_STORAGE_KEY, newHash);
+      isAppUnlocked = true;
+      updateLockHeaderUI();
+      closePinSettings();
+      alert('Đã lưu mã PIN bảo mật thành công!');
+    }
+
+    async function disablePin() {
+      const oldPin = document.getElementById('input-old-pin').value.trim();
+      const oldHash = await hashPin(oldPin);
+      if (oldHash !== localStorage.getItem(PIN_STORAGE_KEY)) {
+        alert('Vui lòng nhập đúng mã PIN hiện tại để tắt khóa!');
+        return;
+      }
+      localStorage.removeItem(PIN_STORAGE_KEY);
+      updateLockHeaderUI();
+      closePinSettings();
+      alert('Đã tắt khóa bảo mật mã PIN.');
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && hasPinEnabled()) {
+        lockApp();
+      }
+    });
+
+    const DB_NAME = 'VDMScanDB';
+    const STORE_NAME = 'draftPages';
+    let db = null;
+
+    function initDB() {
+      return new Promise((resolve) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          loadDraftsFromDB().then(resolve);
+        };
+        req.onerror = () => resolve();
+      });
+    }
+
+    function saveDraftsToDB() {
+      if (!db) return;
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.clear();
+      store.put({ id: 'current_doc', pages: scannedPages });
+    }
+
+    function loadDraftsFromDB() {
+      return new Promise((resolve) => {
+        if (!db) return resolve();
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get('current_doc');
+        req.onsuccess = () => {
+          if (req.result && Array.isArray(req.result.pages)) {
+            scannedPages = req.result.pages;
+            document.getElementById('page-count').innerText = scannedPages.length;
+          }
+          resolve();
+        };
+        req.onerror = () => resolve();
+      });
+    }
+
+    let stream = null;
+    let rawImage = new Image();
+    let croppedCanvas = document.createElement('canvas');
+    let filteredCanvas = document.createElement('canvas');
+    let currentFilter = 'magic';
+    let scannedPages = [];
+
+    let scanMode = 'doc';
+    let idStep = 1;
+    let idFrontCanvas = null;
+
+    let watermarkText = '';
+    let wmColor = 'rgba(220, 38, 38, 0.28)';
+    let signatureObj = null;
+    let isDraggingSig = false;
+    let sigDragOffset = { x: 0, y: 0 };
+
+    const cropCanvas = document.getElementById('crop-canvas');
+    const cropCtx = cropCanvas.getContext('2d');
+    let points = [];
+    let draggingIdx = -1;
+    let displayScale = 1;
+
+    function setScanMode(mode) {
+      scanMode = mode;
+      idStep = 1;
+      idFrontCanvas = null;
+      document.getElementById('mode-doc').classList.toggle('active', mode === 'doc');
+      document.getElementById('mode-id').classList.toggle('active', mode === 'id');
+      document.getElementById('guide-frame').classList.toggle('id-card', mode === 'id');
+      updateIdBanner();
+    }
+
+    function updateIdBanner() {
+      const banner = document.getElementById('id-step-banner');
+      if (scanMode === 'id') {
+        banner.style.display = 'block';
+        banner.innerText = idStep === 1 ? 'Bước 1/2: Chụp MẶT TRƯỚC CCCD' : 'Bước 2/2: Chụp MẶT SAU CCCD';
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    async function startCamera() {
+      if (hasPinEnabled() && !isAppUnlocked) return;
+      try {
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false
+        });
+        document.getElementById('video').srcObject = stream;
+      } catch (err) {
+        console.warn('Camera không khả dụng:', err);
+      }
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+      if (viewId === 'camera-view') {
+        updateIdBanner();
+        startCamera();
+      } else {
+        stopCamera();
+      }
+      if (viewId === 'pages-view') renderPagesGrid();
+    }
+
+    function backToCamera() { switchView('camera-view'); }
+
+    document.getElementById('btn-capture').addEventListener('click', () => {
+      const video = document.getElementById('video');
+      if (!video.videoWidth) return;
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = video.videoWidth;
+      tempCanvas.height = video.videoHeight;
+      tempCanvas.getContext('2d').drawImage(video, 0, 0);
+      loadRawImage(tempCanvas.toDataURL('image/jpeg', 0.95));
+    });
+
+    document.getElementById('file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => loadRawImage(ev.target.result);
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    function loadRawImage(src) {
+      rawImage = new Image();
+      rawImage.onload = () => {
+        switchView('crop-view');
+        if (scanMode === 'id') {
+          document.getElementById('crop-hint-text').innerText = idStep === 1
+            ? 'Căn chỉnh 4 góc MẶT TRƯỚC CCCD'
+            : 'Căn chỉnh 4 góc MẶT SAU CCCD';
+          document.getElementById('btn-crop-next').innerText = idStep === 1
+            ? '➡️ Tiếp tục mặt sau'
+            : '🪪 Ghép 2 mặt vào A4';
+        } else {
+          document.getElementById('crop-hint-text').innerText = 'Đã tự động bắt góc • Kéo nút tròn để chỉnh lại nếu cần';
+          document.getElementById('btn-crop-next').innerText = '✂️ Kéo phẳng';
+        }
+        setupCropCanvas();
+        autoDetectCorners();
+      };
+      rawImage.src = src;
+    }
+
+    function setupCropCanvas() {
+      const area = document.getElementById('crop-area');
+      const maxW = area.clientWidth - 20;
+      const maxH = area.clientHeight - 20;
+      displayScale = Math.min(maxW / rawImage.width, maxH / rawImage.height, 1);
+      cropCanvas.width = Math.round(rawImage.width * displayScale);
+      cropCanvas.height = Math.round(rawImage.height * displayScale);
+    }
+
+    function autoDetectCorners() {
+      const w = 160;
+      const scale = w / cropCanvas.width;
+      const h = Math.round(cropCanvas.height * scale);
+
+      const small = document.createElement('canvas');
+      small.width = w;
+      small.height = h;
+      const sCtx = small.getContext('2d');
+      sCtx.drawImage(cropCanvas, 0, 0, w, h);
+      const data = sCtx.getImageData(0, 0, w, h).data;
+
+      const gray = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        gray[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+      }
+
+      const edgePts = [];
+      const margin = 6;
+      for (let y = margin; y < h - margin; y++) {
+        for (let x = margin; x < w - margin; x++) {
+          const idx = y * w + x;
+          const gx = -gray[idx - w - 1] + gray[idx - w + 1] - 2 * gray[idx - 1] + 2 * gray[idx + 1] - gray[idx + w - 1] + gray[idx + w + 1];
+          const gy = -gray[idx - w - 1] - 2 * gray[idx - w] - gray[idx - w + 1] + gray[idx + w - 1] + 2 * gray[idx + w] + gray[idx + w + 1];
+          if (Math.hypot(gx, gy) > 140 && gray[idx] > 110) edgePts.push({ x, y });
+        }
+      }
+
+      if (edgePts.length > 40) {
+        let tl = edgePts[0], tr = edgePts[0], br = edgePts[0], bl = edgePts[0];
+        for (const p of edgePts) {
+          if (p.x + p.y < tl.x + tl.y) tl = p;
+          if (p.x - p.y > tr.x - tr.y) tr = p;
+          if (p.x + p.y > br.x + br.y) br = p;
+          if (p.y - p.x > bl.y - bl.x) bl = p;
+        }
+        const detected = [tl, tr, br, bl].map(p => ({ x: Math.round(p.x / scale), y: Math.round(p.y / scale) }));
+        const areaRatio = polygonArea(detected) / (cropCanvas.width * cropCanvas.height);
+        if (areaRatio > 0.12 && areaRatio < 0.96) {
+          points = detected;
+          drawCropOverlay();
+          return;
+        }
+      }
+
+      const padX = cropCanvas.width * (scanMode === 'id' ? 0.08 : 0.12);
+      const padY = cropCanvas.height * (scanMode === 'id' ? 0.25 : 0.12);
+      points = [
+        { x: padX, y: padY }, { x: cropCanvas.width - padX, y: padY },
+        { x: cropCanvas.width - padX, y: cropCanvas.height - padY }, { x: padX, y: cropCanvas.height - padY }
+      ];
+      drawCropOverlay();
+    }
+
+    function polygonArea(pts) {
+      let area = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const j = (i + 1) % pts.length;
+        area += pts[i].x * pts[j].y - pts[j].x * pts[i].y;
+      }
+      return Math.abs(area / 2);
+    }
+
+    function drawCropOverlay() {
+      cropCtx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
+      cropCtx.drawImage(rawImage, 0, 0, cropCanvas.width, cropCanvas.height);
+
+      cropCtx.save();
+      cropCtx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      cropCtx.beginPath();
+      cropCtx.rect(0, 0, cropCanvas.width, cropCanvas.height);
+      cropCtx.moveTo(points[0].x, points[0].y);
+      cropCtx.lineTo(points[3].x, points[3].y);
+      cropCtx.lineTo(points[2].x, points[2].y);
+      cropCtx.lineTo(points[1].x, points[1].y);
+      cropCtx.closePath();
+      cropCtx.fill('evenodd');
+      cropCtx.restore();
+
+      const strokeCol = scanMode === 'id' ? '#f59e0b' : '#38bdf8';
+      cropCtx.strokeStyle = strokeCol;
+      cropCtx.lineWidth = 3;
+      cropCtx.beginPath();
+      points.forEach((p, i) => i === 0 ? cropCtx.moveTo(p.x, p.y) : cropCtx.lineTo(p.x, p.y));
+      cropCtx.closePath();
+      cropCtx.stroke();
+
+      points.forEach(p => {
+        cropCtx.beginPath(); cropCtx.arc(p.x, p.y, 14, 0, Math.PI * 2);
+        cropCtx.fillStyle = scanMode === 'id' ? 'rgba(245, 158, 11, 0.35)' : 'rgba(56, 189, 248, 0.35)'; cropCtx.fill();
+        cropCtx.beginPath(); cropCtx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+        cropCtx.fillStyle = strokeCol; cropCtx.fill();
+        cropCtx.lineWidth = 2; cropCtx.strokeStyle = '#fff'; cropCtx.stroke();
+      });
+    }
+
+    function getCropPointerPos(e) {
+      const rect = cropCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: Math.max(0, Math.min(cropCanvas.width, clientX - rect.left)),
+        y: Math.max(0, Math.min(cropCanvas.height, clientY - rect.top))
+      };
+    }
+
+    cropCanvas.addEventListener('mousedown', e => startDragCorner(e));
+    cropCanvas.addEventListener('touchstart', e => startDragCorner(e), { passive: false });
+    window.addEventListener('mousemove', e => moveDragCorner(e));
+    window.addEventListener('touchmove', e => moveDragCorner(e), { passive: false });
+    window.addEventListener('mouseup', () => draggingIdx = -1);
+    window.addEventListener('touchend', () => draggingIdx = -1);
+
+    function startDragCorner(e) {
+      const pos = getCropPointerPos(e);
+      let minDist = 48; draggingIdx = -1;
+      points.forEach((p, idx) => {
+        const d = Math.hypot(p.x - pos.x, p.y - pos.y);
+        if (d < minDist) { minDist = d; draggingIdx = idx; }
+      });
+    }
+
+    function moveDragCorner(e) {
+      if (draggingIdx === -1) return;
+      e.preventDefault();
+      points[draggingIdx] = getCropPointerPos(e);
+      drawCropOverlay();
+    }
+
+    function warpToCanvas(targetCanvas, maxDim = 1800) {
+      const srcPts = points.map(p => ({ x: p.x / displayScale, y: p.y / displayScale }));
+      const topW = Math.hypot(srcPts[1].x - srcPts[0].x, srcPts[1].y - srcPts[0].y);
+      const botW = Math.hypot(srcPts[2].x - srcPts[3].x, srcPts[2].y - srcPts[3].y);
+      const leftH = Math.hypot(srcPts[3].x - srcPts[0].x, srcPts[3].y - srcPts[0].y);
+      const rightH = Math.hypot(srcPts[2].x - srcPts[1].x, srcPts[2].y - srcPts[1].y);
+
+      let dstW = Math.round(Math.max(topW, botW));
+      let dstH = Math.round(Math.max(leftH, rightH));
+
+      if (dstW > maxDim || dstH > maxDim) {
+        const ratio = Math.min(maxDim / dstW, maxDim / dstH);
+        dstW = Math.round(dstW * ratio);
+        dstH = Math.round(dstH * ratio);
+      }
+
+      const srcCanvas = document.createElement('canvas');
+      srcCanvas.width = rawImage.width;
+      srcCanvas.height = rawImage.height;
+      const srcCtx = srcCanvas.getContext('2d');
+      srcCtx.drawImage(rawImage, 0, 0);
+      const srcData = srcCtx.getImageData(0, 0, srcCanvas.width, srcCanvas.height);
+
+      targetCanvas.width = dstW;
+      targetCanvas.height = dstH;
+      const dstCtx = targetCanvas.getContext('2d');
+      const dstData = dstCtx.createImageData(dstW, dstH);
+
+      const H = computeHomography(
+        [{ x: 0, y: 0 }, { x: dstW, y: 0 }, { x: dstW, y: dstH }, { x: 0, y: dstH }],
+        srcPts
+      );
+
+      const sW = srcCanvas.width, sH = srcCanvas.height;
+      const sBuf = srcData.data, dBuf = dstData.data;
+
+      for (let y = 0; y < dstH; y++) {
+        for (let x = 0; x < dstW; x++) {
+          const denom = H[6] * x + H[7] * y + 1;
+          const sx = Math.round((H[0] * x + H[1] * y + H[2]) / denom);
+          const sy = Math.round((H[3] * x + H[4] * y + H[5]) / denom);
+          const dIdx = (y * dstW + x) * 4;
+          if (sx >= 0 && sx < sW && sy >= 0 && sy < sH) {
+            const sIdx = (sy * sW + sx) * 4;
+            dBuf[dIdx] = sBuf[sIdx];
+            dBuf[dIdx + 1] = sBuf[sIdx + 1];
+            dBuf[dIdx + 2] = sBuf[sIdx + 2];
+            dBuf[dIdx + 3] = 255;
+          } else {
+            dBuf[dIdx] = dBuf[dIdx + 1] = dBuf[dIdx + 2] = dBuf[dIdx + 3] = 255;
+          }
+        }
+      }
+      dstCtx.putImageData(dstData, 0, 0);
+    }
+
+    function applyPerspectiveCrop() {
+      showLoader('Đang xử lý...');
+      signatureObj = null;
+      watermarkText = '';
+
+      setTimeout(() => {
+        if (scanMode === 'id') {
+          if (idStep === 1) {
+            idFrontCanvas = document.createElement('canvas');
+            warpToCanvas(idFrontCanvas, 1100);
+            idStep = 2;
+            hideLoader();
+            switchView('camera-view');
+            return;
+          } else {
+            const idBackCanvas = document.createElement('canvas');
+            warpToCanvas(idBackCanvas, 1100);
+
+            const a4W = 1240, a4H = 1754;
+            croppedCanvas.width = a4W;
+            croppedCanvas.height = a4H;
+            const ctx = croppedCanvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, a4W, a4H);
+
+            const cardW = 680;
+            const cardH = Math.round(cardW * (53.98 / 85.6));
+            const centerX = Math.round((a4W - cardW) / 2);
+
+            ctx.drawImage(idFrontCanvas, centerX, 260, cardW, cardH);
+            ctx.drawImage(idBackCanvas, centerX, 260 + cardH + 140, cardW, cardH);
+
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(centerX, 260, cardW, cardH);
+            ctx.strokeRect(centerX, 260 + cardH + 140, cardW, cardH);
+
+            idStep = 1;
+            idFrontCanvas = null;
+          }
+        } else {
+          warpToCanvas(croppedCanvas, 1800);
+        }
+
+        hideLoader();
+        switchView('edit-view');
+        currentFilter = 'magic';
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        document.querySelector('[data-filter="magic"]').classList
