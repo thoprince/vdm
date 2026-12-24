@@ -46,6 +46,7 @@ main{position:relative;overflow:hidden}
 
 /* thành phần chung */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;background:var(--soft);font-weight:600;white-space:nowrap}
+.top .btn{flex:none}
 .btn:hover{filter:brightness(1.04)}.btn:disabled{opacity:.45;cursor:default}
 .btn.pri{background:var(--pri);color:var(--on)}.btn.dan{color:var(--dan)}.btn.gold{background:var(--gold);color:var(--gink)}.btn.big{min-height:52px;font-size:17px}
 .ic{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:12px;flex:none}.ic:hover{background:var(--soft)}
@@ -156,7 +157,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--pri)}
 #chint{position:absolute;left:50%;top:14px;translate:-50%;background:#000b;border-radius:20px;padding:6px 16px;font-size:15px;font-weight:600;white-space:nowrap}#chint:empty{display:none}
 #cfail{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:var(--navy)}#cfail p{max-width:44ch}#cfail .row{justify-content:center}#cfail .btn:not(.gold){background:#ffffff22}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.go{animation:fl .25s}@keyframes fl{0%{opacity:.8}}
-.cmodes{display:flex;justify-content:safe center;overflow-x:auto;scrollbar-width:none;padding:8px 8px 0;flex:none}.cmodes button{min-height:42px;padding:0 13px;color:#ffffffc4;font-weight:600;font-size:15px;white-space:nowrap}.cmodes [aria-selected=true]{color:var(--gold)}
+.cmodes{display:flex;justify-content:safe center;overflow-x:auto;scrollbar-width:none;padding:8px 8px 0;flex:none}.cmodes button{min-height:42px;padding:0 13px;color:#ffffffc4;font-weight:600;font-size:15px;white-space:nowrap;flex:none}.cmodes [aria-selected=true]{color:var(--gold)}
 .cseg{display:flex;justify-content:center;flex:none}.cseg button{min-height:38px;padding:0 14px;font-size:14px;font-weight:600;color:#ffffffc4}.cseg [aria-pressed=true]{background:#fff2;color:#fff;border-radius:19px}
 .cbot{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px 24px max(18px,env(safe-area-inset-bottom));flex:none}
 .cbot>button:first-child{justify-self:start;display:grid;justify-items:center;gap:4px;font-size:13px;padding:6px;min-width:60px}
@@ -209,6 +210,14 @@ textarea{min-height:260px;resize:vertical;line-height:1.55}
 #trayFx .tools{display:flex;overflow-x:auto;scrollbar-width:none;flex:none;margin:0 -12px;padding:0 8px}#trayFx .tools button{flex:0 0 74px;padding:7px 0}
 dialog{width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;padding-bottom:max(22px,env(safe-area-inset-bottom))}
 }
+@media(max-width:380px){.acts .btn{font-size:12px;letter-spacing:-.01em;white-space:normal;line-height:1.2}.cmodes button{padding:0 10px}.edit .top{gap:0;padding-inline:4px}.edit .top .sp{display:none}.edit .top .btn{padding:0 12px;margin-left:auto}#pgNo{min-width:40px}}
+/* điện thoại xoay ngang: đưa công cụ sang cạnh phải, nhường chiều cao cho ảnh */
+@media(max-height:520px) and (orientation:landscape){
+.edit{grid-template:auto minmax(0,1fr)/minmax(0,1fr) min(330px,44vw)}.tray{max-height:none}
+.cam:not([hidden]){display:grid;grid-template:auto auto auto minmax(0,1fr)/minmax(0,1fr) 250px}
+#cstage{grid-area:1/1/5/2}.ctop{grid-area:1/2}.cmodes{grid-area:2/2;justify-content:start}.cseg{grid-area:3/2}.cbot{grid-area:4/2;padding:4px 10px;grid-template-columns:auto 1fr auto}.cbot #shut{justify-self:center}#camDone{flex-direction:column;gap:2px;font-size:13px}
+.pill{padding:0 10px;font-size:13px}
+dialog{margin:auto;border-radius:18px;max-height:96dvh}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#flash.go{animation:none}}
 </style>
 </head>
@@ -469,22 +478,23 @@ dialog{width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;padding-bottom:max
     let bright = 0, cnt = 0, rough = 0, weak = 99;
     for (let i = 0; i < 4; i++) {
       const a = q[i], b = q[(i + 1) % 4], L = s[i], nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L, N = 36;
-      let hit = 0, s1 = 0, s2 = 0, sn = 0, df = 0;
+      let hit = 0, s1 = 0, s2 = 0, sn = 0, df = 0; const di = [], do_ = [], lim = strict ? 0 : Math.floor(L * 0.05), tol = strict ? 1 : Math.max(1, L * 0.006); let bw = 0, bs = -1; for (let j = 0; j <= 2 * lim; j++) { const c = j & 1 ? (j + 1) / 2 : -j / 2; let n = 0; for (let k = 1; k < N; k++) { const t = k / N, d = 4 * c * t * (1 - t), X = Math.round(a[0] + (b[0] - a[0]) * t + nx * d), Y = Math.round(a[1] + (b[1] - a[1]) * t + ny * d); if (X >= 0 && Y >= 0 && X < W && Y < H && E[Y * W + X]) n++; } n *= 1 - 0.25 * Math.abs(c) / (lim || 1); if (n > bs) { bs = n; bw = c; } }
       for (let k = 1; k < N; k++) {
         const t = k / N, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, xi = Math.round(x), yi = Math.round(y);
         if (xi < 3 || yi < 3 || xi > W - 4 || yi > H - 4) { hit += 0.35; continue; }
         // Mép giấy cong lệch khỏi đường thẳng: cho phép lệch nhiều dần về giữa cạnh, càng lệch càng ít điểm.
-        const far = strict ? 1 : Math.max(1, L * 0.14 * t * (1 - t)); let at = 0;
-        for (let o = 0; o <= far; o++) { const f = d => { const X = Math.round(x + nx * d), Y = Math.round(y + ny * d); return X >= 0 && Y >= 0 && X < W && Y < H && E[Y * W + X]; }; if (f(-o) || (o && f(o))) { at = f(-o) ? -o : o; hit += o === 0 ? 1 : o === 1 ? 0.8 : 0.75 - 0.35 * o / far; break; } }
+        const mid = 4 * bw * t * (1 - t), cut = 1 - 0.2 * Math.abs(bw) / (lim || 1); let at = mid;
+        for (let o = 0; o <= tol; o++) { const f = e => { const d = mid + e, X = Math.round(x + nx * d), Y = Math.round(y + ny * d); return X >= 0 && Y >= 0 && X < W && Y < H && E[Y * W + X]; }; if (f(-o) || (o && f(o))) { at = mid + (f(-o) ? -o : o); hit += cut * (o === 0 ? 1 : o === 1 ? 0.8 : 0.6); break; } }
         const X = x + nx * at, Y = y + ny * at, ix = Math.round(X + nx * 5), iy = Math.round(Y + ny * 5), ox = Math.round(X - nx * 5), oy = Math.round(Y - ny * 5);
-        if (ix >= 0 && iy >= 0 && ix < W && iy < H && ox >= 0 && oy >= 0 && ox < W && oy < H) { bright += Math.sign(G[iy * W + ix] - G[oy * W + ox] - 4); cnt++; const z = G[iy * W + ix]; s1 += z; s2 += z * z; sn++; df += z - G[oy * W + ox]; }
+        if (ix >= 0 && iy >= 0 && ix < W && iy < H && ox >= 0 && oy >= 0 && ox < W && oy < H) { bright += Math.sign(G[iy * W + ix] - G[oy * W + ox] - 4); cnt++; const z = G[iy * W + ix]; s1 += z; s2 += z * z; sn++; df += z - G[oy * W + ox];
+          const jx = Math.round(X + nx * 13), jy = Math.round(Y + ny * 13), kx = Math.round(X - nx * 13), ky = Math.round(Y - ny * 13); if (jx >= 0 && jy >= 0 && jx < W && jy < H && kx >= 0 && ky >= 0 && kx < W && ky < H) { di.push(G[jy * W + jx]); do_.push(G[ky * W + kx]); } }
       }
       sup.push(hit / (N - 1));
-      if (sn > 5) weak = Math.min(weak, Math.abs(df / sn));      // nếp gấp, đường kẻ: hai bên sáng như nhau, không phải mép giấy
+      if (sn > 5) { const md = a => a.sort((x, y) => x - y)[Math.floor(a.length * 0.88)] || 0; weak = Math.min(weak, di.length > 8 ? Math.abs(md(di) - md(do_)) : Math.abs(df / sn)); }      // nếp gấp, đường kẻ: hai bên sáng như nhau, không phải mép giấy
       if (sn > 5) rough += Math.min(1, Math.sqrt(Math.max(0, s2 / sn - (s1 / sn) ** 2)) / 45) / 4;      // lề giấy thường đều màu, họa tiết nền thì không
     }
     const conf = 0.45 * Math.min(...sup) + 0.55 * (sup[0] + sup[1] + sup[2] + sup[3]) / 4;
-    return { q, conf, score: conf * (0.4 + 0.6 * Math.sqrt(frac)) * ang * (1 - 0.6 * rough) * (0.7 + 0.3 * Math.min(1, weak / 7)) * (1 + 0.2 * (cnt ? bright / cnt : 0)) };
+    return { q, conf, sup, weak, rough, score: conf * (0.4 + 0.6 * Math.sqrt(frac)) * ang * (1 - 0.6 * rough) * (0.4 + 0.6 * Math.min(1, weak / 10)) * (1 + 0.2 * (cnt ? bright / cnt : 0)) };
   }
 
   // Dò lại vị trí biên theo pháp tuyến từng cạnh rồi khớp đường thẳng: góc chính xác hơn mức điểm ảnh của contour.
@@ -1011,7 +1021,7 @@ async function unpack(id) {
 
 /* ---------- cài đặt ---------- */
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('vdm.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('vdm.' + k, JSON.stringify(v)); } catch { /* chế độ riêng tư */ } } };
-const cfg = { theme: '', dpi: 300, fx: 'auto', lang: 'vie+eng', auto: true, cam: 'fast', batch: false, grid: false, lines: false, flat: true, ...store.get('cfg', {}) };
+const cfg = { theme: '', dpi: 300, fx: 'auto', lang: 'vie+eng', auto: true, cam: 'fast', batch: false, grid: false, lines: false, flat: true, paper: 'a4', ...store.get('cfg', {}) };
 const mqd = matchMedia('(prefers-color-scheme:dark)');
 function theme() {
   const r = document.documentElement;
@@ -1131,7 +1141,8 @@ function outSize(p, w, h, max) {
   let r = rect ? naive : trueRatio(q, w, h) || naive;
   if (r / naive > 2.1 || r / naive < 0.48) r = naive;
   if (p.ratio) r = naive > 1 ? p.ratio : 1 / p.ratio;
-  else if (!rect) for (const s of [210 / 297, 297 / 210]) if (Math.abs(r / s - 1) < 0.05) r = s;
+  // Trang gần với A4 thì đưa hẳn về A4 (phối cảnh và mép cong làm tỉ lệ ước lượng lệch đôi chút); hóa đơn dài, thẻ, giấy vuông giữ nguyên tỉ lệ.
+  else if (!rect) for (const s of [210 / 297, 297 / 210]) if (Math.abs(Math.log(r / s)) < (p.a4 ? 0.26 : 0.05)) { r = s; break; }
   if (W / H > r) H = W / r; else W = H * r;
   const k = Math.min(1, max / Math.max(W, H));
   return [Math.max(16, Math.round(W * k)), Math.max(16, Math.round(H * k))];
@@ -1191,7 +1202,7 @@ async function addPage(doc, c, o = {}) {
   if (o.mode === 'book') { const [t, b] = midPersp(q); quads = [[q[0], t, b, q[3]], [t, q[1], q[2], b]]; }
   const orig = o.blob || await toBlob(c, 'image/jpeg', 0.95), out = [];
   for (const z of quads) {
-    const p = { id: uid(), doc: doc.id, orig, q: z, rot: 0, fx: o.fx || cfg.fx, adj: { bri: 0, con: 0, shp: 0 }, items: [], ocr: null, found, flat: cfg.flat && o.flat !== false && o.mode !== 'id' };
+    const p = { id: uid(), doc: doc.id, orig, q: z, rot: 0, fx: o.fx || cfg.fx, adj: { bri: 0, con: 0, shp: 0 }, items: [], ocr: null, found, flat: cfg.flat && o.flat !== false && o.mode !== 'id', a4: cfg.paper === 'a4' && !o.q && (!o.mode || o.mode === 'doc' || o.mode === 'ocr') };
     if (o.mode === 'id') p.ratio = 85.6 / 53.98;
     await render(p, c);
     doc.pages.push(p.id); out.push(p);
@@ -1432,7 +1443,7 @@ $('#pages').onkeydown = async e => {
 /* ---------- nhập ảnh, PDF ---------- */
 let impDoc = null, impThen = null;
 function pickFiles(accept, doc, then) { impDoc = doc || null; impThen = then || null; const f = $('#fImp'); f.accept = accept; f.click(); }
-async function importFiles(files, doc) {
+async function importFiles(files, doc, review = true) {
   files = [...files].filter(f => f.type.startsWith('image/') || f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
   if (!files.length) return toast('Hãy chọn ảnh hoặc tệp PDF');
   const fresh = !doc; let bad = 0, last = null, unsure = 0;
@@ -1464,9 +1475,10 @@ async function importFiles(files, doc) {
   if (view.v === 'doc' && view.doc === doc.id) return docView();
   if (view.v === 'cam' && !cam.fresh) return history.back();
   await go('doc', { doc: doc.id }, view.v === 'cam');
+  if (review && fresh && files.length === 1 && doc.pages.length === 1 && files[0].type.startsWith('image/')) await reviewPage(doc, 0);
   return doc;
 }
-$('#fImp').onchange = $('#fCam').onchange = e => { const f = [...e.target.files]; e.target.value = ''; const then = impThen; impThen = null; if (f.length) importFiles(f, impDoc).then(d => d && then?.(d)).catch(x => { prog(null); oops('Không nhập được', x); }); };
+$('#fImp').onchange = $('#fCam').onchange = e => { const f = [...e.target.files]; e.target.value = ''; const then = impThen; impThen = null; if (f.length) importFiles(f, impDoc, !then).then(d => d && then?.(d)).catch(x => { prog(null); oops('Không nhập được', x); }); };
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) importFiles(e.dataTransfer.files, view.v === 'doc' ? cur() : null); });
 addEventListener('paste', e => { if (e.clipboardData?.files.length) importFiles(e.clipboardData.files, view.v === 'doc' ? cur() : null); });
@@ -1551,16 +1563,17 @@ async function drawOff(keep) { if (!keep) ed.p.ink = ed.ink0; ed.draw = null; $(
 async function fxThumbs(p) {
   const s = shrink(await srcOf(p), 560);
   for (const [k] of FXN) {
+    while (ed.hot) await wait(80);          // nhường máy cho thao tác người dùng đang chờ
     if (ed.p !== p) return;
     const c = await develop({ ...p, adj: {} }, s, 400, k), t = $(`[data-fx="${k}"] canvas`);
     if (t && ed.p === p) { t.width = c.width; t.height = c.height; t.getContext('2d').drawImage(c, 0, 0); }
   }
 }
 async function redo() {
-  const p = ed.p, t = ++ed.tok; $('#busy').hidden = false;
+  const p = ed.p, t = ++ed.tok; $('#busy').hidden = false; ed.hot = (ed.hot || 0) + 1;
   try { const c = await render(p); ed.dirty = true; if (t === ed.tok && ed.p === p) put(c); }
   catch (e) { oops('Không xử lý được trang', e); }
-  finally { if (t === ed.tok) $('#busy').hidden = true; }
+  finally { ed.hot--; if (t === ed.tok) $('#busy').hidden = true; }
 }
 async function leaveEdit() {
   if (ed.draw) await drawOff(true);
@@ -1933,10 +1946,11 @@ async function grab() { let best, bs = -1; for (let i = 0; i < 3; i++) { const c
 async function shoot() {
   if (!cam.on || cam.lock || cam.mode === 'qr') return;
   cam.lock = true; const mode = cam.mode, q = cam.q, asp = V.videoWidth / V.videoHeight, f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); navigator.vibrate?.(35);
-  let c = null;
+  let c = null; hint('Đang chụp…');
   try {
-    if (cam.ic && (cfg.cam === 'max' || Math.min(V.videoWidth, V.videoHeight) < 1400)) { try { c = await blobCanvas(await Promise.race([cam.ic.takePhoto(), wait(4500).then(() => { throw new Error('quá lâu'); })])); if (c.width * c.height < V.videoWidth * V.videoHeight) c = null; } catch { c = null; } }
-    c ||= await grab();
+    const now = await grab();          // giữ sẵn khung hình đúng lúc bấm, máy ảnh trả ảnh chậm thì dùng khung này
+    if (cam.ic && (cfg.cam === 'max' || Math.min(V.videoWidth, V.videoHeight) < 1400)) { try { c = await blobCanvas(await Promise.race([cam.ic.takePhoto(), wait(1800).then(() => { throw new Error('quá lâu'); })])); const kw = c.width / V.videoWidth, kh = c.height / V.videoHeight; if (kw < 1 || kh < 1 || (Math.abs(kw / kh - 1) > 0.03 && Math.min(kw, kh) < 1.15)) c = null; /* ảnh chụp bị cắt hẹp hơn khung ngắm thì lấy khung hình đang xem */ } catch { c = null; } }
+    c ||= now; hint('Đang cắt góc và là phẳng…');
   } catch (e) { cam.lock = false; return oops('Không chụp được', e); }
   cam.armed = false; cam.shotQ = q || FULL;
   const one = mode === 'ocr' || (!cfg.batch && mode !== 'id');
@@ -1966,12 +1980,18 @@ async function finishIds() {
     await saveDoc(d);
   } catch (e) { oops('Không ghép được hai mặt thẻ, các ảnh rời vẫn còn', e); }
 }
+// Mở trang vừa quét để xem: đã tự cắt góc, là phẳng, đưa về A4; không thấy mép giấy thì mở sẵn phần kéo góc.
+async function reviewPage(d, n, rep) {
+  await go('edit', { doc: d.id, n }, rep); const p = ed.p; if (!p) return;
+  if (!p.found) { toast('Chưa thấy rõ mép giấy, hãy kéo bốn góc cho khớp', 4500); return cropOn(); }
+  toast('Đã cắt 4 góc' + (p.flat ? ', là phẳng' : '') + (Math.abs(Math.max(p.ow, p.oh) / Math.min(p.ow, p.oh) - 297 / 210) < 0.01 ? ' theo khổ A4' : ''), 3500);
+}
 async function camDone() {
   cam.lock = true; if (queued) prog('Đang hoàn tất các trang vừa quét', 0.6); await chain; prog(null);
   if (!cam.doc || view.v !== 'cam') { cam.lock = false; return camUI(); }
   const d = cam.doc, first = cam.shots[0], n = d.pages.indexOf(first?.id), ocr = cam.mode === 'ocr', review = n >= 0 && cam.shots.length === 1 && !cam.ids.length && !ocr;
   if (cam.fresh) await go('doc', { doc: d.id }, true);
-  if (review) { await go('edit', { doc: d.id, n }, !cam.fresh); if (!first.found) { toast('Chưa thấy rõ mép giấy, hãy kéo bốn góc cho khớp', 4500); await cropOn(); } return; }
+  if (review) return reviewPage(d, n, !cam.fresh);
   if (!cam.fresh) return history.back();
   if (ocr) await ocrDlg(d);
 }
@@ -2000,12 +2020,13 @@ async function meView() {
   <label>Bộ lọc mặc định${o('fx', FXN)}</label>
   <label>Độ phân giải${o('dpi', [[200, '200 DPI, tệp nhỏ'], [300, '300 DPI, chuẩn in'], [350, '350 DPI, chi tiết nhất']])}</label>
   <label>Cách chụp${o('cam', [['fast', 'Nhanh'], ['max', 'Nét tối đa, chậm hơn']])}</label>
+  <label><span>Khổ trang sau khi quét<small>Hóa đơn dài và thẻ vẫn giữ đúng tỉ lệ</small></span>${o('paper', [['a4', 'A4'], ['', 'Theo giấy thật']])}</label>
   <label><span>Tự là phẳng giấy<small>Nắn mép cong, dòng chữ lượn và khử bóng nếp gấp</small></span><input type="checkbox" data-c="flat" ${cfg.flat ? 'checked' : ''}></label>
   <label><span>Tự chụp khi giữ yên<small>Chụp ngay khi thấy đủ bốn góc</small></span><input type="checkbox" data-c="auto" ${cfg.auto ? 'checked' : ''}></label>
   <label>Ngôn ngữ đọc chữ${o('lang', [['vie+eng', 'Tiếng Việt + Anh'], ['vie', 'Tiếng Việt'], ['eng', 'Tiếng Anh'], ['vie+chi_tra', 'Việt + Trung phồn thể'], ['vie+chi_sim', 'Việt + Trung giản thể']])}</label></div>
   <div class="sec"><h2>Hiển thị</h2></div><div class="set"><label>Giao diện${o('theme', [['', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']])}</label></div>
   <div class="sec"><h2>Dữ liệu</h2></div><div class="set">${nav('backup', 'Sao lưu ra tệp', used)}${nav('restore', 'Khôi phục từ tệp sao lưu', 'Giữ nguyên tài liệu đang có')}${nav('excel', 'Xuất danh sách Excel')}${nav('trash', 'Thùng rác', `${docs.filter(d => d.trash).length} tài liệu`)}</div>
-  <p class="hint" style="max-width:720px;margin-top:14px">Tài liệu chỉ nằm trong trình duyệt này. Xóa dữ liệu duyệt web sẽ làm mất chúng, nên hãy sao lưu thường xuyên. <span data-engine></span></p>`;
+  <p class="hint" style="max-width:720px;margin-top:14px">Tài liệu chỉ nằm trong trình duyệt này. Xóa dữ liệu duyệt web sẽ làm mất chúng, nên hãy sao lưu thường xuyên. <span data-engine></span><br>Phiên bản 2.1 (24/12/2026)</p>`;
   engLabel();
 }
 $('#me').onchange = e => { const s = e.target.closest('[data-c]'); if (!s) return; const k = s.dataset.c; cfg[k] = s.type === 'checkbox' ? s.checked : k === 'dpi' ? +s.value : s.value; saveCfg(); };
